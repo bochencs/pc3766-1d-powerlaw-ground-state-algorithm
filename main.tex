@@ -1,0 +1,354 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[T1]{fontenc}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\newcommand{\id}{\mathbf 1}
+\newcommand{\Om}{\Omega}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\im}{\mathrm i}
+\title{A quasipolynomial construction of ground states for\protect\\gapped power-law chains}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+We give a deterministic classical algorithm for the unique gapped ground
+state problem on a chain with arbitrary two-body interactions decaying
+faster than inverse square. A balanced recursion approximates real-time
+evolution in operator norm: at each split we retain a bounded number of
+nonidentity insertions, passing the entire time history to each child.
+A second balanced recursion grows viable spaces using these operators.
+To reduce dimension we enumerate compressions of the exterior Hamiltonian
+on a constant-dimensional auxiliary space. Only this last step discards
+the distant boundary couplings. The only ground-state structure theorem
+needed is the constant entropy area law.
+\end{abstract}
+
+\begin{theorem}
+Fix a local dimension $d$, strengths $J_0,J\ge0$, an exponent $\alpha>2$ and a
+positive gap lower bound $\gamma$. Let $H=\sum_i h_i+\sum_{i<j}h_{ij}$
+on $n$ ordered $d$-level sites have Hermitian terms over $\mathbb Q(\im)$,
+$\norm{h_i}\le J_0$, $\norm{h_{ij}}\le J(j-i)^{-\alpha}$, and a simple
+lowest eigenvalue $E$ separated from the rest by at least $\gamma$.
+For rational $0<\varepsilon<1$ a deterministic algorithm returns a
+normalized MPS $\psi$ with
+\[
+ \norm{|\psi\rangle\langle\psi|-|\Om\rangle\langle\Om|}_1\le\varepsilon,
+ \qquad H\Om=E\Om,\quad \norm{\Om}=1.
+\]
+The bit cost and output length are $\exp(O(\log^5 N))$, where
+$N=2+n+L+\lceil1/\varepsilon\rceil$ and $L$ is the input bit length
+in the explicit local matrix encoding. A single inverse square root of
+a positive rational is allowed as an exact normalization factor.
+\end{theorem}
+
+All constants may depend on the fixed promises. Use a rational
+$0<g\le\min(1,\gamma)$, integer upper bounds on strengths, and, if
+needed, a fixed rational exponent strictly between $2$ and $\alpha$.
+Take an integer $M=O(n)$ at least one bounding the sum of all term norms.
+Across a prefix cut at most $r$ pairs have distance $r$. Thus across
+one cut the sum of pair norms is bounded by $J\sum_{r\ge1}r^{1-\alpha}$.
+Across an interval and its complement we can use twice this bound;
+fix an integer $C\ge1$ dominating the latter. The sum for distances
+greater than $R$ is at most $2JR^{2-\alpha}/(\alpha-2)$.
+
+\section{An operator construction for logarithmic times}
+
+We use matrix product operators (MPOs), that is, tensor trains with a
+pair of physical indices per site. Sums use direct sums of internal
+bonds, and tensor products on consecutive intervals use a joining bond
+of size one. Write $p=\lceil\log_2 N\rceil$.
+
+\begin{lemma}\label{evol}
+For nonnegative integers $j$ with $t=j/M=O(p)$ and rational
+$0<\eta<1$ with $\log(1/\eta)=O(p)$, one can compute a rational complex
+MPO $U_j$ satisfying $\norm{U_j-e^{-\im tH}}\le\eta$ in
+$\exp(O(p^4))$ bit operations, with bond at most $\exp(O(p^4))$.
+For this cost bound $\eta$ is specified with $O(\poly(p))$ bits.
+\end{lemma}
+
+\begin{proof}
+For $j=0$ use the identity. Otherwise set $\delta=1/(Mb)$ and use $jb$
+steps, with $b=\lceil 8(j+1)/\eta\rceil$. Each step applies, in fixed
+order, the gates
+\[
+ G_h=(\id-\im\delta h/2)(\id+\im\delta h/2)^{-1}
+\]
+for the terms $h$. These are rational unitaries with
+$\norm{G_h-\id}\le\delta\norm h$ and
+$\norm{G_h-\id+\im\delta h}\le\delta^2\norm h^2/2$ by diagonalization.
+The sum of norms of order at least two in the product of
+$\id+(G_h-\id)$ is bounded by $e^{\delta M}-1-\delta M\le(\delta M)^2$.
+The exponential has Taylor remainder at most $(\delta M)^2/2$ by
+unitarity and integration. Telescoping gives total error at most
+$2jb(\delta M)^2\le\eta/2$.
+
+Recursively bisect the chain as evenly as possible. A recursive input
+is the original ordered circuit restricted to the gates internal to the
+interval, interspersed with single-site contractions inherited from above.
+Its exact product has norm at most one. At a leaf multiply the matrices.
+At a split expand every gate crossing that split as
+\[
+ G_h=\id+\sum_{a,b',c,e} z_{ab'ce}\,|a\rangle\langle b'|
+                 \otimes |c\rangle\langle e| .
+\]
+These are entries of $G_h-\id$, so their absolute sum is at most
+$d^4\delta\norm h$. Choose either the identity or one summand per
+crossing gate. In each history send the two matrix units to the respective
+children at the original position in the order, taking the scalar outside.
+All other operations go to their own child. The history product is exactly
+the tensor product of the two resulting ordered products, times its scalar.
+In particular, a child receives \emph{one} circuit, not a sequence of
+independently approximated time segments.
+
+Let $A=\lceil d^4Ct\rceil$. The sum of absolute weights for exactly $k$
+choices other than identity is at most $A^k/k!$ by the elementary
+symmetric sum bound. This holds uniformly for all inherited insertions:
+only original two-site gates can cross the new split. Drop histories with
+$k>K$. Their total norm is bounded by $2^{-K}e^{2A}$, and the retained
+absolute weight is at most $e^A$. Recursively approximate both child
+products for every retained history and add the weighted tensor products.
+If the maximum child error is $u\le1$, the error at the parent is at most
+\[
+ 2^{-K}e^{2A}+3e^A u,
+\]
+since $(1+u)^2-1\le3u$. With $h_* =\lceil\log_2 n\rceil$ choose
+\[
+ K=\lceil\log_2(2/\eta)\rceil+4A+(h_*+1)(2+2A).
+\]
+Starting at zero, errors through height $h_*$ are bounded by
+$2^{-K}e^{2A}(1+3e^A)^{h_*+1}\le\eta/2$, justifying $u\le1$.
+
+There are $P=O(n^2jb)$ original gates. Each node enumerates at most
+$(1+d^4P)^{K+1}=\exp(O(p^3))$ histories, with polynomial work per
+history apart from recursion and assembly. The depth is $O(p)$, so the
+expanded computation tree has $\exp(O(p^4))$ nodes. The MPO bond obeys
+the same bound: each sum multiplies the larger child bond by at most
+the history count. Scalars can be attached to the first tensor of each
+summand. Gate entries have polynomial bit length by fixed-size inversion;
+products at leaves and history coefficients have polynomial bit length
+by clearing a common denominator per gate. Direct sums and concatenation
+require no dense arithmetic beyond copying, scalar multiplication and
+addition (one-site sums can also be combined exactly). Even charging
+the full tree size for bit growth gives the asserted bit cost.
+\end{proof}
+
+\section{Filtering without the ground energy}
+
+For an interval $I$ call a space $S$ on $I$ viable if
+$\norm{(1-P_S\otimes\id)\Om}^2\le 1/16$, with $P_S$ its orthogonal
+projector. All distances below are Hilbert space distances. Suppose
+$W$ on $I$ satisfies $\norm{(P_W\otimes\id)\Om}\ge1/2$.
+Set $a=g\varepsilon^2/(4096M)$, choose a dyadic power $a/8<\eta\le a/4$,
+and set $m=\lceil 8M/g\rceil$ and
+$k=\lceil\log_2(4/a)\rceil$. Consider only for analysis the filter
+\[
+ F=\left(\frac1m\sum_{s=0}^{m-1}e^{-\im s(H-E)/M}\right)^k
+   =\sum_{j=0}^{k(m-1)} w_j e^{\im j E/M} e^{-\im jH/M}.
+\]
+Here $w_j\ge0$, $\sum w_j=1$. For an excited eigenvalue the phase
+difference $x$ belongs to $[g/M,2]$. The geometric average has modulus
+at most $1/(m\sin(x/2))\le\pi/(mx)<1/2$. Hence
+$\norm{F-|\Om\rangle\langle\Om|}\le a/4$.
+
+Compute the MPOs of Lemma~\ref{evol} for these $j$; the largest time
+is $O(p)$, and there are polynomially many. For each MPO expose the
+at most two bonds at the ends of $I$, writing it as
+$\sum_\nu A_{j\nu}\otimes B_{j\nu}$, with $A_{j\nu}$ the subtrain on
+$I$ for fixed bond indices. Construct
+\[
+ S=\operatorname{span}\{A_{j\nu}w:w\text{ in a basis of }W,\ j,\nu\}.
+\]
+For the whole chain use the entire MPO as the only factor for each $j$.
+No exterior states or phases involving $E$ are computed. Indeed take
+$v=(P_W\otimes\id)\Om/\norm{(P_W\otimes\id)\Om}$.
+Replacing the exponentials in the expanded filter by the computed MPOs
+gives a vector on $v$ in $S\otimes\mathcal H_{I^c}$ within $a/2$ of
+$\langle\Om,v\rangle\Om$. Consequently
+\begin{equation}\label{distance}
+ \norm{(1-P_S\otimes\id)\Om}\le a.
+\end{equation}
+This is the only amplification requirement. In particular no inequality
+relating shrinkage to the number of exposed bond indices is needed.
+
+\section{Compression by guessing a small exterior}
+
+By the one-cut area law of Kuwahara and Saito \cite{KS}, Supplementary
+Theorem 1, the entropy across each prefix cut is at most a fixed $S_0$.
+Their bounded per-site strength holds by summability, and the interaction
+between separated intervals at distance $r$ is bounded by
+$J\sum_{s\ge r}s^{1-\alpha}=O(r^{2-\alpha})$, as required there.
+Subadditivity on the two exterior pieces and purity give entropy at most
+$2S_0$ across $I:I^c$. Entropies here use natural logarithms.
+Fix $0<\tau\le\min(1/4,g/(1024C))$ rational and a constant integer
+$D$ with $\log(D+1)\ge 2S_0/\tau^2$. These are fixed-promise constants;
+any larger integer area-law bound can be hardwired. Since the $j$th
+ordered Schmidt probability is at most $1/j$, the discarded probability
+beyond $D$ is at most $\tau^2$.
+
+\begin{lemma}\label{reduce}
+From a basis of $S$ satisfying \eqref{distance} on a proper interval,
+one can construct a viable subspace of $S$ of dimension $\poly(n)$,
+using polynomially many linear algebra operations in $n$ and $\dim S$
+and MPS contractions. The number of output vectors is independent of
+the size of the input basis.
+\end{lemma}
+\begin{proof}
+Write $H=H_I+H_O+V$, where $O=I^c$ and $V$ crosses the partition.
+Let $P$ project on the first $r\le D$ positive-weight exterior Schmidt
+vectors of $\Om$, retaining all if fewer. Suppress tensor identities and
+put $z=P\Om$, $y=(1-P)\Om$. The interior terms have zero matrix
+element between $z$ and $y$, and so do the exterior terms, by the
+orthogonality of the corresponding interior Schmidt vectors. Thus
+\[
+ \langle z,(H-E)z\rangle=-\langle z,Vy\rangle\le C\tau.
+\]
+This use of the eigenvector equation avoids a factor of $n$ on the
+constant Schmidt tail. Put $q=P_S z$; commuting the two projections
+shows $\norm{q-z}\le a$ and $\norm q^2\ge1-\tau^2-a^2\ge1/2$.
+Since $\norm{H-E}\le2M$, the Rayleigh excess of $q$ is at most
+\[
+ 2(C\tau+4Ma)\le g/128.
+\]
+
+Let $T:\mathbb C^r\to\mathcal H_O$ be the unknown isometry onto the
+retained exterior space. We enumerate surrogates for the compression of
+$H$ by $\id\otimes T$. Choose a constant $R$ so that the crossing tail
+above distance $R$ is at most $g/1024$. Expand the retained crossing
+terms using interior matrix units, obtaining $\sum_{l=1}^s A_l\otimes B_l$
+with $s\le 2d^2\sum_{u=1}^R u$, $\norm{A_l}\le1$ and
+$\norm{B_l}\le M$ (each exterior block is a matrix slice). For every
+$1\le r\le D$ enumerate grids for $T^*H_OT$ and all $T^*B_lT$.
+Use independent real and imaginary entries on $[-M,M]$ with endpoints
+included and spacing at most $g/[4096D(s+1)]$. Each true entry is in
+range. Form the Hermitian part of
+\[
+ H_I\otimes\id+\id\otimes X_0+\sum_l A_l\otimes X_l
+\]
+for these guesses. For the correct $r$ some guess differs from the true
+compressed Hamiltonian in operator norm by at most $g/512$: the matrix
+error per guess is at most twice $r$ times the spacing, and taking the
+Hermitian part is contractive. The grid count is polynomial in $n$
+because $D,s$ are constants.
+
+For each guess minimize its Rayleigh quotient on $S\otimes\mathbb C^r$
+to additive $g/128$, and keep all $r$ interior components of the returned
+nonzero vector. For the good guess the pullback of $q$ is feasible, so
+the normalized result lifted by $T$ has true excess at most
+$g/128+2g/512+g/128<g/16$. By the gap its squared overlap with $\Om$
+is at least $15/16$. The span of all retained components is therefore
+viable. No compatibility between guesses needs to be tested.
+\end{proof}
+
+\section{Algorithm and precision}
+
+Use a balanced binary interval tree, starting with full one-site spaces.
+At a nonleaf form $W$ as the tensor product of the two child spaces.
+The child projections commute and $1-P_1P_2\le(1-P_1)+(1-P_2)$,
+so the squared projection onto $W$ is at least $7/8$. Apply the filtering
+construction and, except at the root, Lemma~\ref{reduce}. At the root
+minimize the actual Rayleigh quotient in $S$ to additive
+$g\varepsilon^2/16$. For $n=1$ use the full space directly.
+The normalized projection of $\Om$ onto the root space has squared
+infidelity at most $a^2$ by \eqref{distance}, hence excess at most
+$2Ma^2$. The normalized output has excess at most $g\varepsilon^2/4$.
+The gap and the pure-state identity
+$\norm{|\psi\rangle\langle\psi|-|\Om\rangle\langle\Om|}_1
+=2\sqrt{1-|\langle\psi,\Om\rangle|^2}$ give the claim.
+
+\paragraph{Exact arithmetic.}
+Keep unnormalized rational MPS lists. Extract independent sublists by
+exact elimination on their Gram matrices. On a basis with positive
+definite Gram matrix $B$ and Hermitian form $A$, test a rational shift
+$x$ by congruence elimination on $A-xB$. A negative direction exists
+exactly for $x$ strictly above the minimum quotient. Pivot on any nonzero
+diagonal; if all diagonals vanish but an off-diagonal is nonzero, the
+corresponding two-by-two block is invertible and indefinite. In that
+block a sum or difference of coordinate vectors, with a phase $1$ or
+$\im$ on the second, gives a negative direction for a suitable sign.
+Zero remaining blocks are harmless. A negative pivot or direction lifts
+by solving the eliminated block equations (zeroing the completed square).
+Bisect from $[-B_*,B_*]$ with $B_*$ an integer strictly exceeding the
+operator norm, retaining a negative direction at the upper endpoint.
+For instance $B_*=1+M+2D(s+1)M$ suffices also for the guesses.
+Stop when the width is below the requested tolerance. This requires
+$O(p)$ tests, has no eigenvalue separation requirement, and produces
+rational coefficients. Normalize only at the root using its exact
+squared norm. No ill-conditioned basis is inverted in floating point.
+
+\paragraph{Size and bit bounds.}
+Put $Q=\exp(O(p^4))$, allowing a change in its constant at each fixed
+polynomial operation. Each child list has polynomial length; the product
+list has polynomial length and each vector has bond at most the larger
+child bond. Filtering multiplies both length and bond by at most $Q$;
+each retained component is a sum of at most $Q$ such vectors and hence
+also costs at most a factor $Q$ in bond over the child maximum. Thus
+after $O(p)$ levels the bond is $\exp(O(p^5))$. Only matrices of order
+at most $Q$ are used in the dense basis and Rayleigh computations.
+
+For clarity, large MPS bonds need not multiply the bit length at each
+level. Store all tensors in a node's output list with one shared positive
+denominator per site, including across list members. Use a common
+denominator per site also for the precomputed MPO family, by multiplying
+the individual denominators if necessary, costing at most $Q$ bits.
+If child entries and shared denominators have at most $b_0$ bits, joining
+disjoint trains merely copies them. Applying a fixed-index MPO multiplies
+site denominators and sums over the physical index. Gram and local form
+contractions then have common denominators given by products over sites
+of the bra and ket denominators and the local input denominators. The
+logarithm of the number of summands in a contraction is at most
+$O(n\log(d B_{\max} Q))$ for maximum child bond $B_{\max}$. Hence the
+entries and intermediate contractions have $Q(b_0+1)$ bits, using
+layer-by-layer common denominators. Clearing denominators of the dense
+matrices, elimination pivots and Schur entries are ratios of minors;
+lifted directions solve nonsingular subsystems and satisfy the same
+polynomial bit bound by the determinant formula. Tests start afresh at
+each dyadic shift. Thus coefficients have at most $Q(b_0+1)$ bits.
+Attach coefficients at one site in each direct sum and clear their
+denominators across the list there; this still gives $Q(b_0+1)$ bits.
+Independent sublist selection does not change tensors. Iterating this
+linear bit recurrence for $O(p)$ levels costs $\exp(O(p^5))$ bits per
+entry at most. The operation count is polynomial in the maximum bond,
+$Q$ and $n$, using ordinary tensor contractions and rational linear
+algebra. This proves the stated bit bound.
+
+\section{Relation to earlier approaches}
+
+The viable-space organization follows \cite{LVV,ALVV}. A small crossing
+tail on one cut is not an inverse-polynomial error guarantee for a global
+filter. Nor does low rank at one cut give efficient factors on the other
+cuts. In \cite{KS}, the Chebyshev filter (S.162) uses block spectral
+truncations (S.165)--(S.166); the power rank estimate (S.131) and the
+overlap bootstrap (S.88) do not themselves implement these truncations.
+Achutha et al.\ \cite{AKKK} already give a quasipolynomial real-time
+MPO construction; we include our own gate expansion to make rational
+implementation and operator error explicit. Kim et al.\ \cite{Kim},
+Theorem 5 and conclusion item 6, distinguish
+polynomial approximability from construction. Their operator-level
+caveat for general entangling strength does not preclude Lemma~\ref{evol}:
+we use the absolute sum of coefficients of actual two-site gates and
+pay quasipolynomial cost. Only the guessed exterior uses the constant
+distance cutoff. Neither the filtering circuit nor its analysis assumes
+translation invariance, a gap for any subchain, or knowledge of $E$.
+
+\begin{thebibliography}{9}
+\bibitem{KS} T. Kuwahara and K. Saito, Area law of non-critical ground
+states in 1D long-range interacting systems, arXiv:1908.11547v2.
+\bibitem{Kim} D. Kim et al., Spectral Small-Incremental-Entangling:
+Breaking Quasi-Polynomial Complexity Barriers in Long-Range Interacting
+Systems, arXiv:2509.12014v2.
+\bibitem{LVV} Z. Landau, U. Vazirani and T. Vidick, A polynomial-time
+algorithm for the ground state of 1D gapped local Hamiltonians,
+arXiv:1307.5143.
+\bibitem{ALVV} I. Arad, Z. Landau, U. Vazirani and T. Vidick, Rigorous
+RG algorithms and area laws for low energy eigenstates in 1D,
+arXiv:1602.08828.
+\bibitem{AKKK} R. Achutha, D. Kim, Y. Kimura and T. Kuwahara,
+Provably Efficient Simulation of 1D Long-Range Interacting Systems at
+Any Temperature, arXiv:2409.02819v2, Extension to Real-Time Evolution.
+\end{thebibliography}
+\end{document}
